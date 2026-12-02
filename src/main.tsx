@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { Controller } from './app/controller';
 import { IdbStore } from './app/idb';
 import { createLogger, loggedTrainer } from './app/debuglog';
+import { BrowserFitFolder } from './app/fitfolder';
 import { BrowserWakeLock } from './app/wakelock';
 import { Library } from './domain/library';
 import { ProfileStore } from './domain/profile';
@@ -25,6 +26,7 @@ const controller = new Controller({
   log,
   clock: systemClock,
   makeIcu: (acc) => new IcuClient(acc),
+  fitFolder: new BrowserFitFolder(kv),
   saveFile: (bytes, name) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/octet-stream' }));

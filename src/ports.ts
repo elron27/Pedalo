@@ -63,6 +63,19 @@ export class MemoryStore implements KeyValueStore {
   }
 }
 
+/** Ordner je Fahrer, in den die .fit-Datei beim Beenden automatisch geschrieben wird. */
+export interface FitFolderPort {
+  /** false, wenn der Browser keine Ordnerwahl kann. */
+  readonly supported: boolean;
+  /** Name des hinterlegten Ordners, sonst undefined. */
+  name(profileId: string): Promise<string | undefined>;
+  /** Ordner wählen lassen (braucht einen Klick); liefert den Namen oder undefined bei Abbruch. */
+  choose(profileId: string): Promise<string | undefined>;
+  clear(profileId: string): Promise<void>;
+  /** Datei schreiben; wirft bei fehlender Berechtigung oder Schreibfehler. Gibt den Ordnernamen zurück. */
+  write(profileId: string, bytes: Uint8Array, fileName: string): Promise<string>;
+}
+
 export interface WakeLockPort {
   acquire(): Promise<void>;
   release(): Promise<void>;
