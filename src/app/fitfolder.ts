@@ -41,6 +41,15 @@ export class BrowserFitFolder implements FitFolderPort {
     await this.kv.delete(KEY + id);
   }
 
+  async prepare(id: string): Promise<void> {
+    try {
+      const h = await this.handle(id);
+      if (h && (await h.queryPermission({ mode: 'readwrite' })) !== 'granted') await h.requestPermission({ mode: 'readwrite' });
+    } catch (e) {
+      console.warn('Schreibberechtigung für den .fit-Ordner nicht erhalten', e);
+    }
+  }
+
   async write(id: string, bytes: Uint8Array, fileName: string): Promise<string> {
     const h = await this.handle(id);
     if (!h) throw new Error('Kein Ordner hinterlegt.');
