@@ -72,6 +72,11 @@ export interface FitFolderPort {
   /** Ordner wählen lassen (braucht einen Klick); liefert den Namen oder undefined bei Abbruch. */
   choose(profileId: string): Promise<string | undefined>;
   clear(profileId: string): Promise<void>;
+  /**
+   * Schreibberechtigung vorab einholen, solange ein Klick vorliegt (Fahrtstart). Am Fahrtende fehlt der Klick oft
+   * (Workout endet von selbst), und ohne Klick darf der Browser nicht nachfragen. Wirft nicht.
+   */
+  prepare(profileId: string): Promise<void>;
   /** Datei schreiben; wirft bei fehlender Berechtigung oder Schreibfehler. Gibt den Ordnernamen zurück. */
   write(profileId: string, bytes: Uint8Array, fileName: string): Promise<string>;
 }

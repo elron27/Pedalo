@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { installFakes } from './fake-ble';
 
-// Issue: je Fahrer ein optionaler Ordner, in den die .fit-Datei beim Beenden automatisch geschrieben wird.
-// Ohne SR-Zuordnung (noch keine Anforderung angelegt), daher ohne [SR-…/AK-…]-Referenz.
+// SR-8653a9: je Fahrer ein optionaler Ordner, in den die .fit-Datei beim Beenden automatisch geschrieben wird.
 // Der Ordner ist hier der Browser-eigene Dateispeicher (OPFS), weil sich der echte Ordnerdialog nicht automatisieren lässt.
 
 async function start(page: Page) {
@@ -38,7 +37,7 @@ async function rideAndFinish(page: Page) {
   await page.getByRole('button', { name: 'Beenden' }).click();
 }
 
-test('Fahrer mit Ordner: die .fit-Datei liegt nach dem Beenden im Ordner', async ({ page }) => {
+test('[SR-8653a9/AK-j279] Fahrer mit Ordner: die .fit-Datei liegt nach dem Beenden im Ordner', async ({ page }) => {
   await start(page);
   await newProfile(page, 'Stefan');
   await expect(page.locator('#fit-ordner')).toContainText('Kein Ordner hinterlegt');
@@ -51,7 +50,7 @@ test('Fahrer mit Ordner: die .fit-Datei liegt nach dem Beenden im Ordner', async
   expect(names[0]).toMatch(/^pedalo-\d{8}-\d{4}.*\.fit$/);
 });
 
-test('Ordner entfernen: danach wieder nur der Download-Knopf', async ({ page }) => {
+test('[SR-8653a9/AK-t83y] Ordner entfernen: danach wieder nur der Download-Knopf', async ({ page }) => {
   await start(page);
   await newProfile(page, 'Stefan');
   await page.getByRole('button', { name: 'Ordner wählen' }).click();

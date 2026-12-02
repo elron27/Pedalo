@@ -397,6 +397,9 @@ export class Controller {
   // ---------- Fahrt ----------
 
   async startRide(kind: RideKind, workout: Workout | null): Promise<void> {
+    // Noch im Klick auf Start: Schreibberechtigung für den .fit-Ordner einholen, das Fahrtende hat oft keinen Klick.
+    const id = this.s.active?.id;
+    if (id && this.s.fitFolderName && this.d.fitFolder?.supported) void this.d.fitFolder.prepare(id);
     await this.guard(undefined, async () => {
       const w = kind === 'rampe' ? rampWorkout() : kind === 'training' ? workout : null;
       if (kind === 'training' && !w) throw new Error(T.keinTraining);
