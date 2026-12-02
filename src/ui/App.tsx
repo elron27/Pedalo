@@ -136,6 +136,24 @@ function RiderSection({ c, s }: { c: Controller; s: AppState }) {
           {valid ? `${T.zonenGelten} (${s.active.hrZonesOwn ? T.zonenEigene : T.zonenIcu}): ${zoneRanges(valid).join(' · ')}` : T.keineZonen}
         </p>
       )}
+      {s.active && c.fitFolderSupported && (
+        <div class="klein" id="fit-ordner">
+          <p>
+            {T.fitOrdner}: <strong>{s.fitFolderName ?? T.fitOrdnerKeiner}</strong>
+          </p>
+          <p>{T.fitOrdnerHilfe}</p>
+          <div class="zeile">
+            <button class="sekundaer" onClick={() => c.chooseFitFolder()}>
+              {s.fitFolderName ? T.fitOrdnerAendern : T.fitOrdnerWaehlen}
+            </button>
+            {s.fitFolderName && (
+              <button class="sekundaer" onClick={() => c.clearFitFolder()}>
+                {T.fitOrdnerEntfernen}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       <div class="zeile">
         <button class="sekundaer" onClick={() => edit('neu')}>
           {T.neuesProfil}
@@ -539,7 +557,9 @@ function End({ c, s }: { c: Controller; s: AppState }) {
             {T.verwerfen}
           </button>
         </div>
-        {r.saved && <p>{T.fitGespeichert}</p>}
+        {r.autoSavedTo && <p>{T.fitInOrdner(r.autoSavedTo)}</p>}
+        {r.autoSaveError && <p class="fehlertext">{T.fitOrdnerFehler(r.autoSaveError)}</p>}
+        {r.saved && !r.autoSavedTo && <p>{T.fitGespeichert}</p>}
         {r.uploaded && <p>{T.hochgeladen(r.uploaded)}</p>}
       </section>
       <button onClick={() => c.backToStart()}>{T.zurueck}</button>

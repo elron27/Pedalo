@@ -8,7 +8,7 @@ import { parseManualBlocks, type Workout } from '../domain/workout';
 import { Supervisor } from '../devices/supervisor';
 import { effectiveZones, parseZoneInput, type HrZones } from '../domain/zones';
 import { IcuClient, type IcuSkipped, type IcuWorkout } from '../icu/client';
-import type { Clock, ConnectionStatus, HeartRatePort, KeyValueStore, TrainerPort, WakeLockPort } from '../ports';
+import type { Clock, ConnectionStatus, FitFolderPort, HeartRatePort, KeyValueStore, TrainerPort, WakeLockPort } from '../ports';
 import { T } from '../ui/texts';
 import { describeError } from './errors';
 
@@ -23,6 +23,10 @@ export interface RideResult {
   fourDp?: FourDpResult;
   uploaded?: string;
   saved?: boolean;
+  /** Ordner, in den die .fit-Datei automatisch geschrieben wurde. */
+  autoSavedTo?: string;
+  /** Automatisches Speichern ist fehlgeschlagen (Meldung). */
+  autoSaveError?: string;
 }
 
 export interface AppState {
@@ -42,6 +46,8 @@ export interface AppState {
   player: PlayerState | null;
   library: LibraryEntry[];
   hrZones?: HrZones | undefined;
+  /** Name des .fit-Ordners des aktiven Fahrers (nur wenn hinterlegt). */
+  fitFolderName?: string | undefined;
   /** Fahrt gestartet, wartet aber noch auf den ersten Tritt. */
   waiting?: boolean;
   icu: { loading: boolean; workouts: IcuWorkout[]; skipped: IcuSkipped[]; error?: string };
@@ -66,6 +72,8 @@ export interface Deps {
   log?: (kind: string, data?: unknown) => void;
   /** Datei an den Fahrer ausgeben (Download). */
   saveFile(bytes: Uint8Array, name: string): void;
+  /** Optionaler Ordner je Fahrer für das automatische Speichern. */
+  fitFolder?: FitFolderPort;
 }
 
 const STALE_MS = 5000;
@@ -206,11 +214,45 @@ export class Controller {
         trainerName: this.d.trainer.name,
         ready: true,
       });
+      this.patch({ fitFolderName: await this.folderName(active?.id) });
     });
   }
 
   private async refreshProfiles(): Promise<void> {
-    this.patch({ profiles: await this.d.profiles.list(), active: await this.d.profiles.active() });
+    const active = await this.d.profiles.active();
+    this.patch({ profiles: await this.d.profiles.list(), active, fitFolderName: await this.folderName(active?.id) });
+  }
+
+  private async folderName(id: string | undefined): Promise<string | undefined> {
+    if (!id || !this.d.fitFolder?.supported) return undefined;
+    try {
+      return await this.d.fitFolder.name(id);
+    } catch {
+      return undefined;
+    }
+  }
+
+  get fitFolderSupported(): boolean {
+    return !!this.d.fitFolder?.supported;
+  }
+
+  /** Ordner für das automatische Speichern des aktiven Fahrers wählen. */
+  async chooseFitFolder(): Promise<void> {
+    const id = this.s.active?.id;
+    if (!id || !this.d.fitFolder) return;
+    await this.guard(undefined, async () => {
+      const name = await this.d.fitFolder!.choose(id);
+      if (name) this.patch({ fitFolderName: name });
+    });
+  }
+
+  async clearFitFolder(): Promise<void> {
+    const id = this.s.active?.id;
+    if (!id || !this.d.fitFolder) return;
+    await this.guard(undefined, async () => {
+      await this.d.fitFolder!.clear(id);
+      this.patch({ fitFolderName: undefined });
+    });
   }
 
   async selectProfile(id: string | null): Promise<void> {
@@ -252,6 +294,7 @@ export class Controller {
 
   async removeProfile(id: string): Promise<void> {
     await this.guard(undefined, async () => {
+      await this.d.fitFolder?.clear(id);
       await this.d.profiles.remove(id);
       await this.refreshProfiles();
     });
@@ -528,9 +571,23 @@ export class Controller {
         result.fourDp = fourDpResult(powers);
         result.ftpSuggestion = result.fourDp.ftpSuggestion;
       }
+      await this.autoSave(result);
       this.patch({ screen: 'ende', result, player: null, live: {}, seconds: 0 });
       await this.reloadSessions();
     });
+  }
+
+  /** Schreibt die .fit-Datei in den Ordner des Fahrers, falls einer hinterlegt ist. Fehler stoppen das Beenden nicht. */
+  private async autoSave(result: RideResult): Promise<void> {
+    const id = this.s.active?.id;
+    if (!id || !this.d.fitFolder?.supported || !this.s.fitFolderName) return;
+    try {
+      result.autoSavedTo = await this.d.fitFolder.write(id, buildFit(result.recording), fitFileName(result.recording.meta));
+      result.saved = true;
+    } catch (e) {
+      this.d.log?.('fit.ordner.fehler', String(e));
+      result.autoSaveError = describeError(e) ?? String(e);
+    }
   }
 
   private async reloadSessions(): Promise<void> {
