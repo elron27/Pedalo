@@ -37,7 +37,13 @@ function expand(steps: IcuStep[], icuFtp: number | undefined, out: Block[]): voi
       continue;
     }
     const p = s.power;
-    if (!p) throw new WorkoutParseError('Block ohne Leistungsangabe (z. B. Pulsziel) wird nicht unterstützt.');
+    if (!p) {
+      // Der Schritt selbst gehört in die Meldung, damit sich ein unbekanntes Format ohne Rückfrage erkennen lässt.
+      const raw = JSON.stringify(s);
+      throw new WorkoutParseError(
+        `Block ohne Leistungsangabe (z. B. Pulsziel) wird nicht unterstützt. Schritt: ${raw.length > 200 ? `${raw.slice(0, 200)}…` : raw}`,
+      );
+    }
     if (s.ramp || p.start !== undefined || p.end !== undefined) {
       throw new WorkoutParseError('Rampen werden noch nicht unterstützt.');
     }

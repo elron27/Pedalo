@@ -51,6 +51,11 @@ describe('Blockstruktur aus intervals.icu', () => {
     expect(() => workoutFromIntervalsDoc('g', byName('Gym').workout_doc)).toThrow(/ohne Leistungsblöcke/);
   });
 
+  it('nennt bei einem Block ohne Leistungsangabe den Schritt aus intervals.icu in der Meldung', () => {
+    const doc = { steps: [{ text: 'Sprint', duration: 10, cadence: { units: 'rpm', value: 110 } }] } as never;
+    expect(() => workoutFromIntervalsDoc('s', doc)).toThrow(/"text":"Sprint".*"cadence"/);
+  });
+
   it('liefert ein Profil mit Startzeiten, offener Block bekommt eine Anzeigebreite', () => {
     const p = workoutProfile({ name: 'a', blocks: [{ label: '', durationSec: 60, watts: 100 }, { label: '', durationSec: null, watts: 200 }] });
     expect(p.map((s) => [s.startSec, s.sec, s.open])).toEqual([[0, 60, false], [60, 300, true]]);
